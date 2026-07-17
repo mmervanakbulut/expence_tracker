@@ -1,4 +1,4 @@
-# Harcama Takipçisi
+# Harcama Takibi
 
 Harcama Takipçisi, günlük harcamaları kaydetmek, kategorilere göre düzenlemek ve toplam harcama dağılımını görmek için geliştirilmiş bir Flutter uygulamasıdır. Uygulama verileri cihaz içinde SQLite veritabanına kaydeder, böylece kullanıcı uygulamayı kapatsa bile kayıtlar korunur.
 
