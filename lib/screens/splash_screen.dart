@@ -43,7 +43,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             SizedBox(height: 20),
             Text(
-              'Harcama Takipçisi',
+              'Harcamalarını Takip Et',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,

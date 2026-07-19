@@ -21,7 +21,12 @@ class StorageService {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
 
-    return await openDatabase(path, version: 1, onCreate: _createDB);
+    return await openDatabase(
+      path,
+      version: 2,
+      onCreate: _createDB,
+      onUpgrade: _upgradeDB,
+    );
   }
 
   // Tablo oluşturma komutu (SQL)
@@ -32,9 +37,18 @@ class StorageService {
         title TEXT NOT NULL,
         amount REAL NOT NULL,
         category TEXT NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'TRY',
         date TEXT NOT NULL
       )
     ''');
+  }
+
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        "ALTER TABLE expenses ADD COLUMN currency TEXT NOT NULL DEFAULT 'TRY'",
+      );
+    }
   }
 
   // --- CRUD (Oluştur, Oku, Güncelle, Sil) İŞLEMLERİ ---
@@ -51,7 +65,7 @@ class StorageService {
   // 2. Tüm harcamaları okuma (Tarihe göre en yeniden en eskiye sıralı)
   Future<List<Expense>> getAllExpenses() async {
     final db = await instance.database;
-    
+
     // date sütununa göre azalan (DESC) sırada getir
     final result = await db.query('expenses', orderBy: 'date DESC');
 
@@ -59,13 +73,20 @@ class StorageService {
     return result.map((json) => Expense.fromMap(json)).toList();
   }
 
-  // (Opsiyonel) Harcama silme özelliği eklemek isterseniz:
+  // 3. Mevcut harcamayı güncelleme
+  Future<int> updateExpense(Expense expense) async {
+    final db = await instance.database;
+    return await db.update(
+      'expenses',
+      expense.toMap(),
+      where: 'id = ?',
+      whereArgs: [expense.id],
+    );
+  }
+
+  // 4. Harcama silme
   Future<int> deleteExpense(int id) async {
     final db = await instance.database;
-    return await db.delete(
-      'expenses',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
   }
 }

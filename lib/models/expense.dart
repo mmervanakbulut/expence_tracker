@@ -1,8 +1,43 @@
+const String currencyTry = 'TRY';
+const String currencyUsd = 'USD';
+const String currencyEur = 'EUR';
+
+const List<String> supportedCurrencies = [
+  currencyTry,
+  currencyUsd,
+  currencyEur,
+];
+
+String currencySymbol(String currency) {
+  switch (currency) {
+    case currencyUsd:
+      return r'$';
+    case currencyEur:
+      return '€';
+    case currencyTry:
+    default:
+      return '₺';
+  }
+}
+
+String currencyLabel(String currency) {
+  switch (currency) {
+    case currencyUsd:
+      return 'Dolar (USD)';
+    case currencyEur:
+      return 'Euro (EUR)';
+    case currencyTry:
+    default:
+      return 'Türk Lirası (TRY)';
+  }
+}
+
 class Expense {
   int? id;
   String title;
   double amount;
   String category;
+  String currency;
   String date; // ISO-8601 formatında tutacağız (Örn: "2026-07-17")
 
   Expense({
@@ -10,6 +45,7 @@ class Expense {
     required this.title,
     required this.amount,
     required this.category,
+    this.currency = currencyTry,
     required this.date,
   });
 
@@ -21,6 +57,7 @@ class Expense {
       'title': title,
       'amount': amount,
       'category': category,
+      'currency': currency,
       'date': date,
     };
   }
@@ -31,8 +68,9 @@ class Expense {
     return Expense(
       id: map['id'] as int?,
       title: map['title'] as String,
-      amount: map['amount'] as double,
+      amount: (map['amount'] as num).toDouble(),
       category: map['category'] as String,
+      currency: (map['currency'] as String?) ?? currencyTry,
       date: map['date'] as String,
     );
   }

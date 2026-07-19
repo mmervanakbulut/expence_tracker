@@ -6,7 +6,9 @@ import '../services/storage_service.dart';
 import '../utils/categories.dart';
 
 class AddExpenseScreen extends StatefulWidget {
-  const AddExpenseScreen({super.key});
+  final Expense? expense;
+
+  const AddExpenseScreen({super.key, this.expense});
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -19,9 +21,32 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
   // Varsayılan olarak listedeki ilk kategoriyi seçili yapıyoruz
   String _selectedCategory = expenseCategories.first;
+  String _selectedCurrency = currencyTry;
 
-  // Sayfa açıldığında tarihi otomatik alıyoruz
-  final DateTime _currentDate = DateTime.now();
+  // Ekleme modunda bugünü, düzenleme modunda mevcut tarihi kullanır.
+  late DateTime _selectedDate;
+
+  bool get _isEditMode => widget.expense != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (_isEditMode) {
+      final existingExpense = widget.expense!;
+      _titleController.text = existingExpense.title;
+      _amountController.text = existingExpense.amount.toStringAsFixed(2);
+      _selectedCategory = existingExpense.category;
+      _selectedCurrency = existingExpense.currency;
+      _selectedDate = DateTime.parse(existingExpense.date);
+    } else {
+      _selectedDate = DateTime.now();
+    }
+
+    if (!supportedCurrencies.contains(_selectedCurrency)) {
+      _selectedCurrency = currencyTry;
+    }
+  }
 
   // Kaydet butonuna basıldığında çalışacak fonksiyon
   void _saveExpense() async {
@@ -49,21 +74,35 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
     // 2. Veritabanı için Expense modelini oluştur
     // Tarihi veritabanında standart bir metin olarak tutmak için (Örn: 2026-07-17) formatlıyoruz
-    final formattedDateForDB = DateFormat('yyyy-MM-dd').format(_currentDate);
+    final formattedDateForDB = DateFormat('yyyy-MM-dd').format(_selectedDate);
 
-    final newExpense = Expense(
-      title: title,
-      amount: amount,
-      category: _selectedCategory,
-      date: formattedDateForDB, 
-    );
-
-    // 3. Veritabanına kaydet
-    await StorageService.instance.insertExpense(newExpense);
+    if (_isEditMode) {
+      final updatedExpense = Expense(
+        id: widget.expense!.id,
+        title: title,
+        amount: amount,
+        category: _selectedCategory,
+        currency: _selectedCurrency,
+        date: formattedDateForDB,
+      );
+      await StorageService.instance.updateExpense(updatedExpense);
+    } else {
+      final newExpense = Expense(
+        title: title,
+        amount: amount,
+        category: _selectedCategory,
+        currency: _selectedCurrency,
+        date: formattedDateForDB,
+      );
+      await StorageService.instance.insertExpense(newExpense);
+    }
 
     // 4. İşlem bitince ana sayfaya dön (Navigator.pop)
     if (mounted) {
-      Navigator.pop(context, true); // true döndürerek ana sayfaya "veri eklendi, listeni yenile" mesajı veriyoruz
+      Navigator.pop(
+        context,
+        true,
+      ); // true döndürerek ana sayfaya "veri eklendi, listeni yenile" mesajı veriyoruz
     }
   }
 
@@ -79,11 +118,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   Widget build(BuildContext context) {
     // Ekranda kullanıcıya göstereceğimiz şık tarih formatı (Örn: 17 Temmuz 2026)
     // Öğrencilere bu kısımda UI (Arayüz) ile DB (Veritabanı) formatlarının farklı olabileceğini anlatabilirsin.
-    final displayDate = DateFormat('dd/MM/yyyy').format(_currentDate); 
+    final displayDate = DateFormat('dd/MM/yyyy').format(_selectedDate);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Yeni Harcama Ekle'),
+        title: Text(_isEditMode ? 'Harcamayı Düzenle' : 'Yeni Harcama Ekle'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -93,7 +132,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             // Tarih Gösterimi (Otomatik)
             Text(
               'Tarih: $displayDate',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -112,9 +155,30 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               controller: _amountController,
               keyboardType: TextInputType.number, // Klavyeyi sayısal açar
               decoration: const InputDecoration(
-                labelText: 'Tutar (₺)',
+                labelText: 'Tutar',
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 16),
+
+            DropdownButtonFormField<String>(
+              initialValue: _selectedCurrency,
+              decoration: const InputDecoration(
+                labelText: 'Para Birimi',
+                border: OutlineInputBorder(),
+              ),
+              items: supportedCurrencies.map((currency) {
+                return DropdownMenuItem<String>(
+                  value: currency,
+                  child: Text(currencyLabel(currency)),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                if (newValue == null) return;
+                setState(() {
+                  _selectedCurrency = newValue;
+                });
+              },
             ),
             const SizedBox(height: 16),
 
@@ -145,7 +209,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              child: const Text('KAYDET', style: TextStyle(fontSize: 18)),
+              child: Text(
+                _isEditMode ? 'GUNCELLE' : 'KAYDET',
+                style: const TextStyle(fontSize: 18),
+              ),
             ),
           ],
         ),

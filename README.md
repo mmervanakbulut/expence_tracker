@@ -1,24 +1,28 @@
 # Harcama Takibi
 
-Harcama Takipçisi, günlük harcamaları kaydetmek, kategorilere göre düzenlemek ve toplam harcama dağılımını görmek için geliştirilmiş bir Flutter uygulamasıdır. Uygulama verileri cihaz içinde SQLite veritabanına kaydeder, böylece kullanıcı uygulamayı kapatsa bile kayıtlar korunur.
+Harcama Takipçisi, günlük harcamaları kaydetmek, kategorilere göre düzenlemek, para birimine göre ayırmak ve toplam harcama dağılımını görmek için geliştirilmiş bir Flutter uygulamasıdır. Uygulama verileri cihaz içinde SQLite veritabanına kaydeder, böylece kullanıcı uygulamayı kapatsa bile kayıtlar korunur. Ayrıca özel uygulama ikonu ile cihazda daha belirgin görünür.
 
 ## Projenin Amacı
 
 Bu projenin amacı kullanıcıların harcamalarını basit, hızlı ve anlaşılır bir arayüz ile takip edebilmesidir. Uygulama özellikle şu ihtiyaçlara odaklanır:
 
 - Harcama ekleme
+- Harcama düzenleme
 - Harcamaları yıl ve ay bazında görüntüleme
 - Kategoriye göre harcama dağılımını inceleme
-- Toplam harcama tutarını görme
+- Harcamaları TL, Dolar ve Euro olarak kaydetme
+- Para birimine göre ayrı toplamları görme
 - Verileri cihaz üzerinde kalıcı olarak saklama
 
 ## Uygulama Özellikleri
 
 - Açılışta kısa bir splash ekranı gösterir.
 - Ana ekranda tüm harcamalar yıl ve ay gruplarına ayrılarak listelenir.
-- Yeni harcama ekleme ekranında başlık, tutar ve kategori bilgisi alınır.
-- İstatistik ekranında toplam harcama ve kategori bazlı dağılım gösterilir.
+- Yeni harcama ekleme ekranında başlık, tutar, para birimi ve kategori bilgisi alınır.
+- Harcamalar ana ekranda düzenlenebilir ve silinebilir.
+- İstatistik ekranında para birimine göre ayrı toplamlar ve kategori bazlı dağılım gösterilir.
 - Harcamalar SQLite veritabanında tutulur.
+- Uygulama simgesi özel olarak tanımlanmış launcher icon ile değiştirilmiştir.
 
 ## Proje Yapısı
 
@@ -46,24 +50,28 @@ Ekranların bulunduğu klasördür.
 Veri modelleri burada tanımlanır.
 
 - `expense.dart`: Harcama verisinin yapısını temsil eder. `id`, `title`, `amount`, `category` ve `date` alanlarını içerir.
+- `expense.dart`: Harcama verisinin yapısını temsil eder. `id`, `title`, `amount`, `category`, `currency` ve `date` alanlarını içerir.
 
 ### `lib/services/`
 
 Veri erişimi ve kalıcı kayıt işlemleri için kullanılan servisler burada bulunur.
 
 - `storage_service.dart`: SQLite veritabanını oluşturur, verileri kaydeder, okur ve silme işlemini yönetir.
+- `storage_service.dart`: SQLite veritabanını oluşturur, verileri kaydeder, okur, günceller ve silme işlemini yönetir.
 
 ### `lib/widgets/`
 
 Tekrarlanabilir arayüz parçaları burada tutulur.
 
 - `expense_card.dart`: Tek bir harcamayı kart görünümünde gösteren bileşen.
+- `expense_card.dart`: Tek bir harcamayı kart görünümünde gösteren, düzenleme ve silme işlemlerini başlatan bileşen.
 
 ### `lib/utils/`
 
 Yardımcı sabitler ve küçük veri grupları burada yer alır.
 
 - `categories.dart`: Harcama kategorilerinin listesi.
+- `categories.dart`: Harcama kategorilerinin genişletilmiş listesi.
 
 ## Kodlama Mantığı
 
@@ -75,11 +83,12 @@ Uygulamanın çalışma mantığı sade bir veri akışına dayanır:
 4. Kullanıcı yeni harcama eklemek istediğinde `AddExpenseScreen` açılır.
 5. Girilen veriler doğrulandıktan sonra `Expense` modeli oluşturulur ve `StorageService` üzerinden veritabanına kaydedilir.
 6. Kayıt tamamlanınca ana ekrana dönülür ve liste yenilenir.
-7. `StatisticsScreen`, tüm harcamaları okuyarak genel toplamı ve kategori bazlı dağılımı hesaplar.
+7. Mevcut bir harcama düzenlenmek istendiğinde `AddExpenseScreen`, kayıt bilgileri ile dolu şekilde açılır ve güncelleme yapılır.
+8. `StatisticsScreen`, tüm harcamaları okuyarak para birimine göre toplamları ve kategori bazlı dağılımı hesaplar.
 
 ### Veri Modeli
 
-Harcama verileri `Expense` modeli ile temsil edilir. Model, Dart nesnesi ile veritabanı satırı arasında dönüşüm sağlayan `toMap()` ve `fromMap()` metodlarını içerir.
+Harcama verileri `Expense` modeli ile temsil edilir. Model, Dart nesnesi ile veritabanı satırı arasında dönüşüm sağlayan `toMap()` ve `fromMap()` metodlarını içerir. Ayrıca her kayıt için para birimi bilgisi de tutulur.
 
 ### Veritabanı Yapısı
 
@@ -89,14 +98,17 @@ SQLite içinde `expenses` adlı bir tablo kullanılır. Bu tabloda şunlar tutul
 - `title`
 - `amount`
 - `category`
+- `currency`
 - `date`
 
 ### Ekranlar Arası Akış
 
 - Splash ekranı -> Ana ekran
 - Ana ekran -> Harcama ekleme ekranı
+- Ana ekran -> Harcama düzenleme ekranı
 - Ana ekran -> İstatistik ekranı
 - Harcama ekleme ekranından dönüş -> Ana listenin yenilenmesi
+- Harcama düzenleme ekranından dönüş -> Ana listenin yenilenmesi
 
 ## Çalıştırma
 
@@ -118,3 +130,4 @@ flutter build apk --release
 - Uygulama verileri cihaz içinde saklar, bulut senkronizasyonu yoktur.
 - Tarih alanı veritabanında `yyyy-MM-dd` formatında tutulur.
 - Kategori listesi sabit olarak tanımlanmıştır ve `utils/categories.dart` dosyasından gelir.
+- Varsayılan para birimi TL'dir; kullanıcı isterse Dolar veya Euro seçebilir.

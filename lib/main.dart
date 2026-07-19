@@ -15,7 +15,7 @@ class HarcamaTakipcisiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     // MaterialApp'in başına const koymuyoruz, aksi takdirde alt widget'larda dinamik değişiklikler hata verebilir.
     return MaterialApp(
-      title: 'Harcama Takipçisi',
+      title: 'Harcama Takibi', // Uygulamanın başlığı
       debugShowCheckedModeBanner: false, // Sağ üstteki "DEBUG" etiketini kaldırır
       theme: ThemeData(
         primarySwatch: Colors.blue,
